@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dots and Boxes - 2 Player</title>
+    <style>
+        :root {
+            --p1-color: #3498db;
+            --p2-color: #e74c3c;
+            --bg-color: #f8f9fa;
+            --dot-color: #2c3e50;
+            --line-empty: #e0e0e0;
+            --line-hover: #ccc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 95vw;
+            width: 100%;
+        }
+
+        h1 {
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: #2c3e50;
+            font-size: 2.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .scoreboard {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .score-box {
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            font-size: 1.1rem;
+            min-width: 180px;
+        }
+
+        .p1-box {
+            color: var(--p1-color);
+            background-color: #f0f7ff;
+        }
+
+        .p2-box {
+            color: var(--p2-color);
+            background-color: #fff5f5;
+        }
+
+        .p1-box.active {
+            border-color: var(--p1-color);
+            background-color: #ebf5fb;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.15);
+            transform: scale(1.05);
+        }
+
+        .p2-box.active {
+            border-color: var(--p2-color);
+            background-color: #fdf2f2;
+            box-shadow: 0 0 0 2px rgba(231, 76, 60, 0.15);
+            transform: scale(1.05);
+        }
+
+        #status {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            height: 2rem;
+            font-weight: 700;
+            color: #2c3e50;
+            transition: all 0.3s ease;
+            min-height: 2.5rem;
+        }
+
+        .board-wrapper {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+
+        /* SVG Board Styling */
+        #game-board {
+            display: block;
+            touch-action: none;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .dot {
+            fill: var(--dot-color);
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+        }
+
+        .line {
+            stroke: var(--line-empty);
+            stroke-width: 8;
+            stroke-linecap: round;
+            cursor: pointer;
+            transition: stroke 0.2s ease, filter 0.2s ease;
+            pointer-events: all;
+        }
+
+        .line:hover:not(.taken) {
+            stroke: var(--line-hover);
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15));
+        }
+
+        .line.taken {
+            cursor: default;
+            pointer-events: none;
+        }
+
+        .line.p1 {
+            stroke: var(--p1-color);
+            filter: drop-shadow(0 2px 6px rgba(52, 152, 219, 0.3));
+            stroke-width: 8;
+        }
+
+        .line.p2 {
+            stroke: var(--p2-color);
+            filter: drop-shadow(0 2px 6px rgba(231, 76, 60, 0.3));
+            stroke-width: 8;
+        }
+
+        .box {
+            transition: fill 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            stroke: none;
+        }
+
+        .box.filled {
+            stroke: none;
+        }
+
+        .box.p1 {
+            fill: rgba(52, 152, 219, 0.3);
+        }
+
+        .box.p2 {
+            fill: rgba(231, 76, 60, 0.3);
+        }
+
+        .buttons-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        button:hover {
+            background: #34495e;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2rem;
+                margin-bottom: 20px;
+            }
+
+            .scoreboard {
+                gap: 15px;
+                margin-bottom: 20px;
+            }
+
+            .score-box {
+                padding: 12px 20px;
+                font-size: 1rem;
+                min-width: 160px;
+            }
+
+            .p1-box.active,
+            .p2-box.active {
+                transform: scale(1.03);
+            }
+
+            #status {
+                font-size: 1.1rem;
+            }
+
+            button {
+                padding: 10px 20px;
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Dots & Boxes</h1>
+
+        <div class="scoreboard">
+            <div id="p1-ui" class="score-box p1-box active">
+                Player 1: <span id="p1-score">0</span>
+            </div>
+            <div id="p2-ui" class="score-box p2-box">
+                Player 2: <span id="p2-score">0</span>
+            </div>
+        </div>
+
+        <div id="status">Player 1's Turn</div>
+
+        <div class="board-wrapper">
+            <svg id="game-board"></svg>
+        </div>
+
+        <div class="buttons-group">
+            <button onclick="resetGame()">Reset Game</button>
+            <button onclick="resetScores()">Reset Scores</button>
+        </div>
+    </div>
+
+    <script>
+        const GRID_SIZE = 5; // 5x5 dots
+        const CELL_SIZE = 60; // Pixels between dots
+        const OFFSET = 15;    // Margin inside SVG
+
+        let currentPlayer = 1;
+        let scores = { 1: 0, 2: 0 };
+        let filledLines = 0;
+        let gameOver = false;
+        const totalLines = 2 * GRID_SIZE * (GRID_SIZE - 1);
+
+        const boardSVG = document.getElementById('game-board');
+        const statusText = document.getElementById('status');
+        const p1ScoreEl = document.getElementById('p1-score');
+        const p2ScoreEl = document.getElementById('p2-score');
+        const p1UI = document.getElementById('p1-ui');
+        const p2UI = document.getElementById('p2-ui');
+
+        function initGame() {
+            // Reset variables
+            currentPlayer = 1;
+            scores = { 1: 0, 2: 0 };
+            filledLines = 0;
+            gameOver = false;
+            boardSVG.innerHTML = '';
+            updateUI();
+
+            // Create SVG
+            const svgNS = "http://www.w3.org/2000/svg";
+            const side = (GRID_SIZE - 1) * CELL_SIZE + (OFFSET * 2);
+            boardSVG.setAttribute("width", side);
+            boardSVG.setAttribute("height", side);
+            boardSVG.setAttribute("viewBox", `0 0 ${side} ${side}`);
+            boardSVG.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
+            // 1. Draw Boxes (Background)
+            for (let r = 0; r < GRID_SIZE - 1; r++) {
+                for (let c = 0; c < GRID_SIZE - 1; c++) {
+                    const rect = document.createElementNS(svgNS, "rect");
+                    rect.setAttribute("x", c * CELL_SIZE + OFFSET);
+                    rect.setAttribute("y", r * CELL_SIZE + OFFSET);
+                    rect.setAttribute("width", CELL_SIZE);
+                    rect.setAttribute("height", CELL_SIZE);
+                    rect.setAttribute("class", "box");
+                    rect.setAttribute("id", `box-${r}-${c}`);
+                    rect.setAttribute("fill", "transparent");
+                    boardSVG.appendChild(rect);
+                }
+            }
+
+            // 2. Draw Lines (Interactive)
+            // Horizontal lines
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE - 1; c++) {
+                    drawLine(
+                        svgNS,
+                        c * CELL_SIZE + OFFSET,
+                        r * CELL_SIZE + OFFSET,
+                        (c + 1) * CELL_SIZE + OFFSET,
+                        r * CELL_SIZE + OFFSET,
+                        `h-${r}-${c}`
+                    );
+                }
+            }
+
+            // Vertical lines
+            for (let r = 0; r < GRID_SIZE - 1; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    drawLine(
+                        svgNS,
+                        c * CELL_SIZE + OFFSET,
+                        r * CELL_SIZE + OFFSET,
+                        c * CELL_SIZE + OFFSET,
+                        (r + 1) * CELL_SIZE + OFFSET,
+                        `v-${r}-${c}`
+                    );
+                }
+            }
+
+            // 3. Draw Dots
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const circle = document.createElementNS(svgNS, "circle");
+                    circle.setAttribute("cx", c * CELL_SIZE + OFFSET);
+                    circle.setAttribute("cy", r * CELL_SIZE + OFFSET);
+                    circle.setAttribute("r", 5);
+                    circle.setAttribute("class", "dot");
+                    boardSVG.appendChild(circle);
+                }
+            }
+        }
+
+        function drawLine(ns, x1, y1, x2, y2, id) {
+            const line = document.createElementNS(ns, "line");
+            line.setAttribute("x1", x1);
+            line.setAttribute("y1", y1);
+            line.setAttribute("x2", x2);
+            line.setAttribute("y2", y2);
+            line.setAttribute("class", "line");
+            line.setAttribute("id", id);
+            line.setAttribute("vector-effect", "non-scaling-stroke");
+            line.addEventListener("click", handleLineClick);
+            boardSVG.appendChild(line);
+        }
+
+        function handleLineClick(e) {
+            if (gameOver) return;
+
+            const line = e.target;
+            if (line.classList.contains("taken")) return;
+
+            line.classList.add("taken", `p${currentPlayer}`);
+            filledLines++;
+
+            const idParts = line.id.split("-");
+            const type = idParts[0];
+            const r = parseInt(idParts[1], 10);
+            const c = parseInt(idParts[2], 10);
+
+            let boxEarned = false;
+
+            // Check adjacent boxes
+            if (type === "h") {
+                if (checkSquare(r - 1, c)) boxEarned = true; // Box above
+                if (checkSquare(r, c)) boxEarned = true;     // Box below
+            } else {
+                if (checkSquare(r, c - 1)) boxEarned = true; // Box left
+                if (checkSquare(r, c)) boxEarned = true;     // Box right
+            }
+
+            if (boxEarned) {
+                updateUI();
+            } else {
+                currentPlayer = currentPlayer === 1 ? 2 : 1;
+                updateUI();
+            }
+
+            if (filledLines === totalLines) {
+                endGame();
+            }
+        }
+
+        function checkSquare(r, c) {
+            // Check boundaries
+            if (r < 0 || r >= GRID_SIZE - 1 || c < 0 || c >= GRID_SIZE - 1) {
+                return false;
+            }
+
+            const top = document.getElementById(`h-${r}-${c}`).classList.contains("taken");
+            const bottom = document.getElementById(`h-${r + 1}-${c}`).classList.contains("taken");
+            const left = document.getElementById(`v-${r}-${c}`).classList.contains("taken");
+            const right = document.getElementById(`v-${r}-${c + 1}`).classList.contains("taken");
+
+            if (top && bottom && left && right) {
+                const box = document.getElementById(`box-${r}-${c}`);
+                if (!box.classList.contains("filled")) {
+                    box.classList.add("filled", `p${currentPlayer}`);
+                    scores[currentPlayer]++;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function updateUI() {
+            p1ScoreEl.textContent = scores[1];
+            p2ScoreEl.textContent = scores[2];
+
+            p1UI.classList.toggle("active", currentPlayer === 1);
+            p2UI.classList.toggle("active", currentPlayer === 2);
+
+            if (!gameOver) {
+                statusText.textContent = `Player ${currentPlayer}'s Turn`;
+                statusText.style.color = currentPlayer === 1 ? "var(--p1-color)" : "var(--p2-color)";
+            }
+        }
+
+        function endGame() {
+            gameOver = true;
+            let message = "";
+
+            if (scores[1] > scores[2]) {
+                message = "🏆 Player 1 Wins!";
+                statusText.style.color = "var(--p1-color)";
+            } else if (scores[2] > scores[1]) {
+                message = "🏆 Player 2 Wins!";
+                statusText.style.color = "var(--p2-color)";
+            } else {
+                message = "🤝 It's a Tie!";
+                statusText.style.color = "#2c3e50";
+            }
+
+            statusText.textContent = message;
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        function resetScores() {
+            scores = { 1: 0, 2: 0 };
+            updateUI();
+            if (gameOver) {
+                gameOver = false;
+                statusText.textContent = `Player ${currentPlayer}'s Turn`;
+                statusText.style.color = currentPlayer === 1 ? "var(--p1-color)" : "var(--p2-color)";
+            }
+        }
+
+        // Initialize on load
+        initGame();
+    </script>
+</body>
+</html>
